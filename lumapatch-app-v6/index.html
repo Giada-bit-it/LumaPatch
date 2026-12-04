@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LumaPatch — App Monitoraggio Guarigione</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="locked">
+  <!-- Phone-sized App Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Dynamic background layer constrained to app frame -->
+    <div id="bg-layer" aria-hidden="true"></div>
+
+    <!-- Minimalist fixed top navigation / progress bar (visible after "Inizia") -->
+    <header id="top-bar" class="top-bar hidden" aria-label="Barra di avanzamento tutorial">
+      <div class="top-bar-inner">
+        <div class="brand-mini">
+          <span class="brand-dot"></span>
+          <span class="brand-name">LumaPatch</span>
+        </div>
+        <nav class="step-pills" aria-label="Fasi del tutorial">
+          <button class="step-pill active" data-target="step-patch">Cerotto</button>
+          <button class="step-pill" data-target="step-device">Modulo UV</button>
+          <button class="step-pill" data-target="step-mount">Aggancio</button>
+          <button class="step-pill" data-target="step-guide">Scatto</button>
+          <button class="step-pill" data-target="step-uv">Luce UV</button>
+          <button class="step-pill" data-target="step-alerts">Avvisi</button>
+          <button class="step-pill" data-target="step-chart">pH</button>
+        </nav>
+        <div class="progress-track">
+          <div id="global-progress" class="progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         SCHERMATA INIZIALE IMMOBILE (BENVENUTO)
+         ========================================================= -->
+    <section id="welcome-screen" class="welcome-screen" aria-label="Schermata di benvenuto">
+      <!-- Subtle medical luminescence & precision arc graphics -->
+      <div class="welcome-bg-art" aria-hidden="true">
+        <div class="welcome-glow-orb orb-top"></div>
+        <div class="welcome-glow-orb orb-bottom"></div>
+        <svg class="welcome-arcs" viewBox="0 0 400 760" fill="none">
+          <circle cx="200" cy="240" r="136" stroke="rgba(36, 70, 107, 0.08)" stroke-width="1" stroke-dasharray="4 6"/>
+          <circle cx="200" cy="240" r="178" stroke="rgba(169, 210, 242, 0.45)" stroke-width="1.2"/>
+          <circle cx="200" cy="240" r="222" stroke="rgba(36, 70, 107, 0.05)" stroke-width="1"/>
+          <path d="M24 548 C 102 520, 148 584, 204 548 C 258 514, 306 572, 376 540" stroke="rgba(36, 70, 107, 0.09)" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M24 562 C 110 538, 152 596, 206 562 C 264 528, 308 584, 376 554" stroke="rgba(169, 210, 242, 0.55)" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="welcome-card">
+        <!-- LumaPatch Medical Wordmark Logo -->
+        <div class="lumapatch-logo" aria-label="LumaPatch">
+          <span class="logo-corner tl" aria-hidden="true"></span>
+          <span class="logo-corner tr" aria-hidden="true"></span>
+          <span class="logo-corner bl" aria-hidden="true"></span>
+          <span class="logo-corner br" aria-hidden="true"></span>
+          <div class="lumapatch-wordmark">
+            <span class="word-luma">Luma</span><span class="luma-dot" aria-hidden="true"></span><span class="word-patch">Patch</span>
+          </div>
+        </div>
+
+        <div class="welcome-pulse-divider" aria-hidden="true">
+          <span class="pulse-line"></span>
+          <span class="pulse-node"></span>
+          <span class="pulse-line"></span>
+        </div>
+
+        <h1 class="welcome-title">Benvenuto</h1>
+        <p class="welcome-subtitle">
+          Scopri come funzionano il cerotto intelligente, il modulo UV per smartphone e il monitoraggio guidato.
+        </p>
+
+        <button id="btn-start" class="btn-start" type="button">
+          <span>Inizia</span>
+          <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.5 10H15.5M15.5 10L10.5 5M15.5 10L10.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MAIN CONTINUOUS SCROLL EXPERIENCE
+         ========================================================= -->
+    <main id="scroll-experience" class="scroll-experience is-hidden">
+
+      <!-- 1. SEZIONE TUTORIAL 3D A SCORRIMENTO CONTINUO -->
+      <section id="tutorial-stage-track" class="tutorial-track">
+        <!-- Sticky 3D viewport -->
+        <div class="sticky-viewport">
+          <!-- Three.js 3D Canvas -->
+          <canvas id="webgl-canvas"></canvas>
+
+          <!-- UV Ambient Glow Overlay (activates during UV phase) -->
+          <div id="uv-ambient-glow" class="uv-ambient-glow" aria-hidden="true"></div>
+
+          <!-- Subtle scroll cue -->
+          <div id="swipe-cue" class="swipe-cue">
+            <span>Scorri</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 1: IL CEROTTO QUADRATO
+               ========================================= -->
+          <div id="overlay-patch" class="stage-overlay" data-phase="patch">
+            <div class="stage-header">
+              <span class="eyebrow">01 · Il Cerotto Intelligente</span>
+              <h2>Medicazione multistrato</h2>
+              <p>Medicazione intelligente a tre strati con idrogel TA/QCMCS/OSA@CQD e ioni Zn²⁺ per favorire la guarigione e monitorare il pH.</p>
+            </div>
+
+            <!-- Dynamic SVG layer for leader arrows pointing to exact 3D points -->
+            <svg id="patch-arrows-svg" class="callout-arrows-svg" aria-hidden="true"></svg>
+
+            <div class="callout callout-patch-1" id="callout-patch-1">
+              <div class="callout-card">
+                <strong>Poliuretano e 4 Marker</strong>
+                <span>Film protettivo trasparente in poliuretano con marker per una scansione precisa e stabile.</span>
+              </div>
+            </div>
+
+            <div class="callout callout-patch-2" id="callout-patch-2">
+              <div class="callout-card">
+                <strong>Idrogel centrale</strong>
+                <span>Cura, protegge la ferita e permette il monitoraggio tramite luminescenza.</span>
+              </div>
+            </div>
+
+            <div class="callout callout-patch-3" id="callout-patch-3">
+              <div class="callout-card">
+                <strong>Anello assorbente</strong>
+                <span>Cotone non tessuto e alginato per gestire l'essudato.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 2: DISPOSITIVO UV SMARTPHONE
+               ========================================= -->
+          <div id="overlay-device" class="stage-overlay" data-phase="device">
+            <div class="stage-header">
+              <span class="eyebrow">02 · Modulo Ottico Smartphone</span>
+              <h2>Accessorio UV e acquisizione</h2>
+              <p>Modulo a clip con sorgente UV-A (365 nm) per rendere semplice e ripetibile il controllo del pH anche a casa.</p>
+            </div>
+
+            <!-- Dynamic SVG layer for leader arrows pointing to exact 3D points -->
+            <svg id="device-arrows-svg" class="callout-arrows-svg" aria-hidden="true"></svg>
+
+            <div class="callout callout-dev-1" id="callout-dev-1">
+              <div class="callout-card">
+                <strong>Clip di aggancio</strong>
+                <span>Clip ergonomica sul bordo del telefono, pensata per un posizionamento rapido e stabile.</span>
+              </div>
+            </div>
+
+            <div class="callout callout-dev-2" id="callout-dev-2">
+              <div class="callout-card">
+                <strong>Lente e diffusore UV-A</strong>
+                <span>Diffusore a 365 nm e lente dedicata per un'illuminazione uniforme e una lettura affidabile della fluorescenza.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 3: UNIONE E VISTA POSTERIORE
+               ========================================= -->
+          <div id="overlay-mount" class="stage-overlay" data-phase="mount">
+            <div class="stage-header">
+              <span class="eyebrow">03 · Aggancio Perfetto</span>
+              <h2>Fissaggio semplice e affidabile</h2>
+              <p>Fai scorrere la clip sul bordo superiore per allineare ottica e fotocamera.</p>
+            </div>
+            <div class="mount-pill-list">
+              <span class="mini-pill">✓ Allineamento ottico verificato</span>
+              <span class="mini-pill">✓ Tenuta stabile durante la lettura</span>
+            </div>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 4: ROTAZIONE FRONTALE & FOTOCAMERA
+               ========================================= -->
+          <div id="overlay-camera" class="stage-overlay" data-phase="camera">
+            <div class="stage-header stage-header-compact">
+              <span class="eyebrow">04 · Interfaccia App</span>
+              <h2>Inquadra il cerotto</h2>
+              <p>Allinea i 4 marker del cerotto al riquadro per ottenere una lettura affidabile e sempre uniforme.</p>
+            </div>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 5: ASSISTENTE ALLO SCATTO
+               ========================================= -->
+          <div id="overlay-guide" class="stage-overlay" data-phase="guide">
+            <div class="stage-header stage-header-compact">
+              <span class="eyebrow">05 · Guida allo Scatto</span>
+              <h2 id="guide-title">Guida allo scatto perfetto</h2>
+              <p id="guide-desc">Sensori e marker verificano inclinazione, distanza e luce ambientale prima dello scatto.</p>
+            </div>
+
+            <!-- Physical UV button pointer projected next to 3D UV button -->
+            <div id="uv-button-pointer" class="uv-button-pointer">
+              <div class="pointer-arrow">←</div>
+              <div class="pointer-label">Tasto UV</div>
+            </div>
+
+            <!-- Compact bottom live telemetry card -->
+            <aside class="telemetry-panel" aria-live="polite">
+              <div class="tele-row" id="tele-angle">
+                <span class="tele-icon">↻</span>
+                <div class="tele-text">
+                  <strong>Orientamento</strong>
+                  <span id="tele-angle-val">Inclina di 12° a destra</span>
+                </div>
+                <span class="tele-status" id="tele-angle-badge">Guida</span>
+              </div>
+              <div class="tele-row" id="tele-dist">
+                <span class="tele-icon">↔</span>
+                <div class="tele-text">
+                  <strong>Distanza</strong>
+                  <span id="tele-dist-val">Avvicinati a 10 cm</span>
+                </div>
+                <span class="tele-status" id="tele-dist-badge">Attesa</span>
+              </div>
+              <div class="tele-row" id="tele-light">
+                <span class="tele-icon">☀</span>
+                <div class="tele-text">
+                  <strong>Condizioni di luce</strong>
+                  <span id="tele-light-val">Luce nella stanza non ottimale</span>
+                </div>
+                <span class="tele-status" id="tele-light-badge">Verifica</span>
+              </div>
+              <div class="tele-capture-banner" id="tele-capture-banner">
+                <span class="check-circle">✓</span>
+                <span>Condizioni ottimali — Scatto automatico!</span>
+              </div>
+            </aside>
+          </div>
+
+          <!-- =========================================
+               OVERLAY STEP 6: ILLUMINAZIONE UV AZZURRA
+               ========================================= -->
+          <div id="overlay-uv" class="stage-overlay" data-phase="uv">
+            <div class="stage-header stage-header-compact">
+              <span class="eyebrow">06 · Attivazione Luce UV</span>
+              <h2>Fluorescenza dei quantum dots</h2>
+              <p>Lettura non invasiva a 365 nm: la variazione di fluorescenza viene tradotta in stima del pH via analisi RGB.</p>
+            </div>
+
+            <div class="uv-status-card">
+              <div class="uv-pulse-dot"></div>
+              <div>
+                <strong>Spettro UV Attivo · 365–405 nm</strong>
+                <span>Lettura completata. Scorri per vedere le notifiche sullo stato.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scroll Anchor Markers positioned directly on the track -->
+        <div id="step-patch" class="scroll-anchor" style="top: 0%"></div>
+        <div id="step-device" class="scroll-anchor" style="top: 19%"></div>
+        <div id="step-mount" class="scroll-anchor" style="top: 32%"></div>
+        <div id="step-camera" class="scroll-anchor" style="top: 46%"></div>
+        <div id="step-guide" class="scroll-anchor" style="top: 58%"></div>
+        <div id="step-uv" class="scroll-anchor" style="top: 78%"></div>
+      </section>
+
+      <!-- =========================================================
+           2. SEZIONE AVVISI POST-FOTO (5 STATI A FOCUS + PROMEMORIA)
+           ========================================================= -->
+      <section id="step-alerts" class="alerts-track">
+        <div class="alerts-sticky">
+          <div class="alerts-container">
+            <div class="alerts-header">
+              <span class="eyebrow">07 · Interpretazione Immediata</span>
+              <h2>Stati, allerte e promemoria</h2>
+              <p>Cinque livelli intuitivi basati sull'andamento del pH della ferita, con indicazioni chiare per il controllo domiciliare.</p>
+            </div>
+
+            <!-- 5 Notification States (scroll/click focus enlargement) -->
+            <div class="alerts-stage" role="list">
+            <article class="alert-card alert-infection active" data-alert-index="0" role="listitem">
+              <div class="alert-accent"></div>
+              <div class="alert-card-inner">
+                <div class="alert-emoji" aria-hidden="true">🤒</div>
+                <div class="alert-content">
+                  <div class="alert-head-row">
+                    <h3>Infezione grave</h3>
+                    <span class="alert-pill">pH &gt; 7,2</span>
+                  </div>
+                  <p class="alert-desc">
+                    Valore di pH elevato (&gt; 7,2): possibile alterazione o infezione della ferita. Contatta il medico o il team di cura.
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="alert-card alert-attention" data-alert-index="1" role="listitem">
+              <div class="alert-accent"></div>
+              <div class="alert-card-inner">
+                <div class="alert-emoji" aria-hidden="true">😟</div>
+                <div class="alert-content">
+                  <div class="alert-head-row">
+                    <h3>Attenzione</h3>
+                    <span class="alert-pill">pH 6,8 – 7,2</span>
+                  </div>
+                  <p class="alert-desc">
+                    Leggera deviazione del pH (6,8–7,2): monitora con maggiore frequenza e osserva l'evoluzione locale.
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="alert-card alert-improving" data-alert-index="2" role="listitem">
+              <div class="alert-accent"></div>
+              <div class="alert-card-inner">
+                <div class="alert-emoji" aria-hidden="true">🙂</div>
+                <div class="alert-content">
+                  <div class="alert-head-row">
+                    <h3>In miglioramento</h3>
+                    <span class="alert-pill">pH 6,4 – 6,8</span>
+                  </div>
+                  <p class="alert-desc">
+                    pH in progressiva discesa (6,4–6,8): andamento favorevole. Continua il monitoraggio periodico.
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="alert-card alert-healing" data-alert-index="3" role="listitem">
+              <div class="alert-accent"></div>
+              <div class="alert-card-inner">
+                <div class="alert-emoji" aria-hidden="true">😄</div>
+                <div class="alert-content">
+                  <div class="alert-head-row">
+                    <h3>In stato di guarigione</h3>
+                    <span class="alert-pill">pH 6,0 – 6,4</span>
+                  </div>
+                  <p class="alert-desc">
+                    Infiammazione in netta riduzione e pH in progressivo riequilibrio verso i valori fisiologici della cute sana.
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="alert-card alert-healed" data-alert-index="4" role="listitem">
+              <div class="alert-accent"></div>
+              <div class="alert-card-inner">
+                <div class="alert-emoji" aria-hidden="true">🤩</div>
+                <div class="alert-content">
+                  <div class="alert-head-row">
+                    <h3>Guarito</h3>
+                    <span class="alert-pill">pH 5,2 – 6,0</span>
+                  </div>
+                  <p class="alert-desc">
+                    Il processo di guarigione è completo e i valori del pH sono rientrati nella norma. Attendi conferma medica prima di rimuovere la medicazione.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Separate Reminder Notification Demonstration (Giallo ocra #E5B94F) -->
+          <div class="reminder-demo-wrap">
+            <div class="reminder-demo-label">
+              <span class="eyebrow">Promemoria Monitoraggio</span>
+              <p>Notifica di ricordo adattata all’ultimo stato misurato:</p>
+            </div>
+
+            <div class="reminder-state-tabs" role="tablist" aria-label="Simula stato per promemoria">
+              <button type="button" class="rem-tab" data-state="infection">Infezione</button>
+              <button type="button" class="rem-tab active" data-state="attention">Attenzione</button>
+              <button type="button" class="rem-tab" data-state="improving">Miglioramento</button>
+              <button type="button" class="rem-tab" data-state="healing">Guarigione</button>
+              <button type="button" class="rem-tab" data-state="healed">Guarito</button>
+            </div>
+
+            <div class="reminder-notification" id="reminder-preview" role="status" aria-live="polite">
+              <div class="rem-notif-top">
+                <span class="rem-app-badge">⚠️ LumaPatch · Promemoria</span>
+                <span class="rem-time" id="rem-time">Ogni 6 ore · Attenzione</span>
+              </div>
+              <strong class="rem-title" id="rem-title">⚠️ Promemoria monitoraggio</strong>
+              <p class="rem-body" id="rem-body">
+                Nuovo controllo programmato: esegui una scansione con il modulo UV-A per aggiornare il diario del pH.
+              </p>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           3. SEZIONE GRAFICO MONITORAGGIO pH NEL TEMPO
+           ========================================================= -->
+      <section id="step-chart" class="chart-section">
+        <div class="chart-container">
+          <div class="chart-header">
+            <span class="eyebrow">08 · Andamento Clinico</span>
+            <h2>Grafico di monitoraggio nel tempo</h2>
+            <p>
+              Andamento temporale del <strong>pH</strong> superficiale: monitora la progressione giorno per giorno senza scoprire la ferita.
+            </p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-meta-bar">
+              <div class="chart-metric">
+                <span class="metric-label">Parametro</span>
+                <span class="metric-value">pH Superficiale (5.0 – 8.0)</span>
+              </div>
+              <div class="chart-day-readout" id="chart-readout">
+                <span class="readout-day" id="readout-day">Dom · Giorno 7</span>
+                <span class="readout-ph" id="readout-ph">pH 5.6 · 🤩 Guarito</span>
+              </div>
+            </div>
+
+            <!-- Native Phone-Proportion SVG Chart with 5 Zones + Aligned Boxes Under Dashed Lines -->
+            <div class="svg-chart-wrap">
+              <svg id="ph-chart-svg" viewBox="0 0 380 412" class="ph-chart-svg" role="img" aria-label="Grafico dell'andamento del pH nei 5 stati">
+                <defs>
+                  <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#E85D68"/>
+                    <stop offset="22%" stop-color="#F29B50"/>
+                    <stop offset="52%" stop-color="#E9A0B5"/>
+                    <stop offset="76%" stop-color="#A8D9A5"/>
+                    <stop offset="100%" stop-color="#55B978"/>
+                  </linearGradient>
+                  <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#A9D2F2" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#EFF7FF" stop-opacity="0.04"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- 5 pH Zones (y = 18..208 -> 190px total -> 38px per zone) -->
+                <rect x="44" y="18" width="322" height="44" rx="6" fill="#E85D68" opacity="0.22"/>
+                <text x="360" y="33" text-anchor="end" class="zone-label" fill="#9E2A33">Infezione (&gt; 7.2)</text>
+
+                <rect x="44" y="62" width="322" height="32" rx="6" fill="#F29B50" opacity="0.24"/>
+                <text x="360" y="77" text-anchor="end" class="zone-label" fill="#9A5315">Attenzione (6.8–7.2)</text>
+
+                <rect x="44" y="94" width="322" height="36" rx="6" fill="#E9A0B5" opacity="0.28"/>
+                <text x="360" y="111" text-anchor="end" class="zone-label" fill="#8C3B56">Miglioramento (6.3–6.7)</text>
+
+                <rect x="44" y="130" width="322" height="36" rx="6" fill="#A8D9A5" opacity="0.28"/>
+                <text x="360" y="142" text-anchor="end" class="zone-label" fill="#2E6B2B">Guarigione (5.8–6.2)</text>
+
+                <rect x="44" y="166" width="322" height="42" rx="6" fill="#55B978" opacity="0.25"/>
+                <text x="156" y="199" text-anchor="middle" class="zone-label" fill="#1D6637">Guarito (5.0–5.7)</text>
+
+                <!-- Horizontal Y Grid lines & labels -->
+                <g class="grid-lines">
+                  <line x1="44" y1="18" x2="366" y2="18"/>
+                  <text x="38" y="22" text-anchor="end" class="axis-tick">8.0</text>
+
+                  <line x1="44" y1="65.5" x2="366" y2="65.5"/>
+                  <text x="38" y="69.5" text-anchor="end" class="axis-tick">7.25</text>
+
+                  <line x1="44" y1="113" x2="366" y2="113"/>
+                  <text x="38" y="117" text-anchor="end" class="axis-tick">6.5</text>
+
+                  <line x1="44" y1="160.5" x2="366" y2="160.5"/>
+                  <text x="38" y="164.5" text-anchor="end" class="axis-tick">5.75</text>
+
+                  <line x1="44" y1="208" x2="366" y2="208"/>
+                  <text x="38" y="212" text-anchor="end" class="axis-tick">5.0</text>
+                </g>
+
+                <!-- Y-Axis Label -->
+                <text x="12" y="114" transform="rotate(-90 12 114)" text-anchor="middle" class="axis-title">pH</text>
+
+                <!-- Area under curve -->
+                <!-- Points:
+                     Lun (x=64,  pH 7.6 -> y=43)
+                     Mar (x=110, pH 7.1 -> y=75)
+                     Mer (x=156, pH 6.7 -> y=100)
+                     Gio (x=202, pH 6.4 -> y=119)
+                     Ven (x=248, pH 6.0 -> y=145)
+                     Sab (x=294, pH 5.75 -> y=160)
+                     Dom (x=340, pH 5.6 -> y=170)
+                -->
+                <path id="chart-area-path" class="chart-area" fill="url(#areaGrad)"
+                  d="M 64 43 C 82 55, 94 65, 110 75 C 128 86, 140 92, 156 100 C 174 109, 186 113, 202 119 C 220 127, 232 137, 248 145 C 266 153, 278 157, 294 160 C 312 164, 326 168, 340 170 L 340 208 L 64 208 Z" />
+
+                <!-- Animated Curve Path -->
+                <path id="chart-line-path" class="chart-line" fill="none" stroke="url(#lineGrad)" stroke-width="3.5" stroke-linecap="round"
+                  d="M 64 43 C 82 55, 94 65, 110 75 C 128 86, 140 92, 156 100 C 174 109, 186 113, 202 119 C 220 127, 232 137, 248 145 C 266 153, 278 157, 294 160 C 312 164, 326 168, 340 170" />
+
+                <!-- Vertical dashed drop lines connecting directly from the 5 state points to the 5 boxes below -->
+                <line class="drop-stem" x1="64"  y1="43"  x2="64"  y2="246"/>
+                <line class="drop-stem" x1="110" y1="75"  x2="110" y2="298"/>
+                <line class="drop-stem" x1="202" y1="119" x2="202" y2="350"/>
+                <line class="drop-stem" x1="248" y1="145" x2="248" y2="298"/>
+                <line class="drop-stem" x1="340" y1="170" x2="340" y2="246"/>
+
+                <!-- Data Points (7 days) -->
+                <g id="chart-points">
+                  <g class="chart-pt" data-day="Lun · Giorno 1" data-ph="pH 7.6 · 🤒 Infezione" tabindex="0">
+                    <circle class="pt-halo" cx="64" cy="43" r="10" fill="#E85D68"/>
+                    <circle class="pt-dot" cx="64" cy="43" r="5" fill="#E85D68" stroke="#fff" stroke-width="2"/>
+                    <text x="64" y="226" text-anchor="middle" class="x-tick">Lun</text>
+                  </g>
+                  <g class="chart-pt" data-day="Mar · Giorno 2" data-ph="pH 7.1 · 😟 Attenzione" tabindex="0">
+                    <circle class="pt-halo" cx="110" cy="75" r="10" fill="#F29B50"/>
+                    <circle class="pt-dot" cx="110" cy="75" r="5" fill="#F29B50" stroke="#fff" stroke-width="2"/>
+                    <text x="110" y="226" text-anchor="middle" class="x-tick">Mar</text>
+                  </g>
+                  <g class="chart-pt" data-day="Mer · Giorno 3" data-ph="pH 6.7 · 🧪 Controllo" tabindex="0">
+                    <circle class="pt-halo" cx="156" cy="100" r="8" fill="#E9A0B5"/>
+                    <circle class="pt-dot" cx="156" cy="100" r="4" fill="#E9A0B5" stroke="#fff" stroke-width="1.8"/>
+                    <text x="156" y="226" text-anchor="middle" class="x-tick">Mer</text>
+                  </g>
+                  <g class="chart-pt" data-day="Gio · Giorno 4" data-ph="pH 6.4 · 🙂 In miglioramento" tabindex="0">
+                    <circle class="pt-halo" cx="202" cy="119" r="10" fill="#E9A0B5"/>
+                    <circle class="pt-dot" cx="202" cy="119" r="5" fill="#E9A0B5" stroke="#fff" stroke-width="2"/>
+                    <text x="202" y="226" text-anchor="middle" class="x-tick">Gio</text>
+                  </g>
+                  <g class="chart-pt" data-day="Ven · Giorno 5" data-ph="pH 6.1 · 😄 Guarigione" tabindex="0">
+                    <circle class="pt-halo" cx="248" cy="145" r="10" fill="#A8D9A5"/>
+                    <circle class="pt-dot" cx="248" cy="145" r="5" fill="#A8D9A5" stroke="#fff" stroke-width="2"/>
+                    <text x="248" y="226" text-anchor="middle" class="x-tick">Ven</text>
+                  </g>
+                  <g class="chart-pt" data-day="Sab · Giorno 6" data-ph="pH 5.8 · 😄 Guarigione" tabindex="0">
+                    <circle class="pt-halo" cx="294" cy="160" r="8" fill="#55B978"/>
+                    <circle class="pt-dot" cx="294" cy="160" r="4" fill="#55B978" stroke="#fff" stroke-width="1.8"/>
+                    <text x="294" y="226" text-anchor="middle" class="x-tick">Sab</text>
+                  </g>
+                  <g class="chart-pt is-selected" data-day="Dom · Giorno 7" data-ph="pH 5.6 · 🤩 Guarito" tabindex="0">
+                    <circle class="pt-halo" cx="340" cy="170" r="11" fill="#55B978"/>
+                    <circle class="pt-dot" cx="340" cy="170" r="5.5" fill="#55B978" stroke="#fff" stroke-width="2"/>
+                    <text x="340" y="226" text-anchor="middle" class="x-tick">Dom</text>
+                  </g>
+                </g>
+
+                <!-- 5 Milestone Boxes Directly Under the 5 Vertical Dashed Lines -->
+                <g class="svg-milestones">
+                  <!-- Box 1: Infezione (under x=64, tier y=246) -->
+                  <g class="svg-milestone" data-target-day="0">
+                    <rect x="10" y="246" width="122" height="40" rx="11" fill="#E85D68"/>
+                    <rect x="12" y="248" width="118" height="36" rx="9" fill="#EFF7FF" fill-opacity="0.86"/>
+                    <text x="22" y="271" font-size="16">🤒</text>
+                    <text x="44" y="264" class="ms-title">Infezione</text>
+                    <text x="44" y="278" class="ms-sub">Lun · pH 7.6</text>
+                  </g>
+
+                  <!-- Box 5: Guarito (under x=340, tier y=246) -->
+                  <g class="svg-milestone" data-target-day="6">
+                    <rect x="248" y="246" width="122" height="40" rx="11" fill="#55B978"/>
+                    <rect x="250" y="248" width="118" height="36" rx="9" fill="#EFF7FF" fill-opacity="0.86"/>
+                    <text x="260" y="271" font-size="16">🤩</text>
+                    <text x="282" y="264" class="ms-title">Guarito</text>
+                    <text x="282" y="278" class="ms-sub">Dom · pH 5.6</text>
+                  </g>
+
+                  <!-- Box 2: Attenzione (under x=110, tier y=298) -->
+                  <g class="svg-milestone" data-target-day="1">
+                    <rect x="44" y="298" width="132" height="40" rx="11" fill="#F29B50"/>
+                    <rect x="46" y="300" width="128" height="36" rx="9" fill="#EFF7FF" fill-opacity="0.86"/>
+                    <text x="56" y="323" font-size="16">😟</text>
+                    <text x="78" y="316" class="ms-title">Attenzione</text>
+                    <text x="78" y="330" class="ms-sub">Mar · pH 7.1</text>
+                  </g>
+
+                  <!-- Box 4: Guarigione (under x=248, tier y=298) -->
+                  <g class="svg-milestone" data-target-day="4">
+                    <rect x="192" y="298" width="152" height="40" rx="11" fill="#A8D9A5"/>
+                    <rect x="194" y="300" width="148" height="36" rx="9" fill="#EFF7FF" fill-opacity="0.88"/>
+                    <text x="204" y="323" font-size="16">😄</text>
+                    <text x="226" y="316" class="ms-title">In guarigione</text>
+                    <text x="226" y="330" class="ms-sub">Ven · pH 6.1</text>
+                  </g>
+
+                  <!-- Box 3: In miglioramento (under x=202, tier y=350) -->
+                  <g class="svg-milestone" data-target-day="3">
+                    <rect x="112" y="350" width="180" height="40" rx="11" fill="#E9A0B5"/>
+                    <rect x="114" y="352" width="176" height="36" rx="9" fill="#EFF7FF" fill-opacity="0.88"/>
+                    <text x="126" y="375" font-size="16">🙂</text>
+                    <text x="148" y="368" class="ms-title">In miglioramento</text>
+                    <text x="148" y="382" class="ms-sub">Gio · pH 6.4</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <footer class="end-footer">
+            <p>LumaPatch · App di monitoraggio medico-benessere</p>
+            <button id="btn-replay" class="btn-replay" type="button">↺ Torna all’inizio</button>
+          </footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Three.js UMD with automatic fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+    onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';"></script>
+  <script src="scene3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
